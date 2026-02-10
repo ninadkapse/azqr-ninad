@@ -1,0 +1,12 @@
+.gitignore
+__pycache__/
+*.pyc
+uploads/
+*.xlsx
+*.zip
+.env
+.venv/
+venv/
+
+_response.html
+.azure/

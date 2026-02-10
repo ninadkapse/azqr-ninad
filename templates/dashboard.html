@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Landing Assessment</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h5><i class="bi bi-cloud-check"></i> Azure Landing Assessment</h5>
+            <small>{{ filename }}</small>
+        </div>
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a class="nav-link active" href="#" data-tab="overview">
+                    <i class="bi bi-speedometer2"></i> Overview
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-tab="recommendations">
+                    <i class="bi bi-check2-circle"></i> Recommendations
+                    <span class="badge bg-primary rounded-pill">{{ summary.total_recommendations }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-tab="impacted">
+                    <i class="bi bi-exclamation-triangle"></i> Impacted Resources
+                    <span class="badge bg-danger rounded-pill">{{ summary.total_impacted_resources }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-tab="resourcetypes">
+                    <i class="bi bi-diagram-3"></i> Resource Types
+                    <span class="badge bg-secondary rounded-pill">{{ summary.total_resource_types }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-tab="inventory">
+                    <i class="bi bi-collection"></i> Inventory
+                    <span class="badge bg-info rounded-pill">{{ summary.total_inventory }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-tab="policy">
+                    <i class="bi bi-shield-exclamation"></i> Azure Policy
+                    <span class="badge bg-warning text-dark rounded-pill">{{ summary.total_policy_issues }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-tab="defender">
+                    <i class="bi bi-shield-lock"></i> Defender
+                    <span class="badge bg-danger rounded-pill">{{ summary.total_defender_recommendations }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-tab="costs">
+                    <i class="bi bi-currency-dollar"></i> Costs
+                    <span class="badge bg-success rounded-pill">{{ summary.total_cost_entries }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-tab="advisor">
+                    <i class="bi bi-lightbulb"></i> Advisor
+                    <span class="badge bg-info rounded-pill">{{ summary.total_advisor }}</span>
+                </a>
+            </li>
+            <li class="nav-item nav-item-ai">
+                <a class="nav-link" href="#" data-tab="ai-assistant">
+                    <i class="bi bi-robot"></i> AI Assistant
+                    <span class="badge bg-primary rounded-pill ai-badge">AI</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <a href="{{ url_for('reset') }}" class="btn btn-outline-secondary btn-sm w-100">
+                <i class="bi bi-arrow-counterclockwise"></i> Upload New Report
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Mobile toggle -->
+        <button class="btn btn-azure d-lg-none mb-3" id="sidebarToggle">
+            <i class="bi bi-list"></i>
+        </button>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <!-- ==================== OVERVIEW TAB ==================== -->
+        <div class="tab-section active" id="tab-overview">
+            <div class="top-bar">
+                <h4><i class="bi bi-speedometer2"></i> Overview</h4>
+                <span class="text-muted">Report: {{ filename }}</span>
+            </div>
+
+            <!-- Summary Cards Row -->
+            <div class="row g-3 mb-4">
+                <div class="col-xl-3 col-md-6">
+                    <div class="summary-card danger position-relative">
+                        <i class="bi bi-check2-circle card-icon"></i>
+                        <div class="card-value">{{ summary.total_recommendations }}</div>
+                        <div class="card-label">Recommendations</div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="summary-card warning position-relative">
+                        <i class="bi bi-exclamation-triangle card-icon"></i>
+                        <div class="card-value">{{ summary.total_impacted_resources }}</div>
+                        <div class="card-label">Impacted Resources</div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="summary-card info position-relative">
+                        <i class="bi bi-collection card-icon"></i>
+                        <div class="card-value">{{ summary.total_inventory }}</div>
+                        <div class="card-label">Total Inventory</div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="summary-card success position-relative">
+                        <i class="bi bi-currency-dollar card-icon"></i>
+                        <div class="card-value">{{ "${:,.2f}".format(summary.total_cost|default(0)) if summary.total_cost is defined else 'N/A' }}</div>
+                        <div class="card-label">Total Cost (3 months)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Second row of cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-xl-3 col-md-6">
+                    <div class="summary-card position-relative">
+                        <i class="bi bi-diagram-3 card-icon"></i>
+                        <div class="card-value">{{ summary.total_resource_types }}</div>
+                        <div class="card-label">Resource Types</div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="summary-card warning position-relative">
+                        <i class="bi bi-shield-exclamation card-icon"></i>
+                        <div class="card-value">{{ summary.total_policy_issues }}</div>
+                        <div class="card-label">Policy Issues</div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="summary-card danger position-relative">
+                        <i class="bi bi-shield-lock card-icon"></i>
+                        <div class="card-value">{{ summary.total_defender_recommendations }}</div>
+                        <div class="card-label">Defender Findings</div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="summary-card info position-relative">
+                        <i class="bi bi-lightbulb card-icon"></i>
+                        <div class="card-value">{{ summary.total_advisor }}</div>
+                        <div class="card-label">Advisor Items</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6><i class="bi bi-pie-chart"></i> Recommendations by Impact</h6>
+                        <canvas id="chartImpact" height="260"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6><i class="bi bi-bar-chart"></i> Top Resource Types</h6>
+                        <canvas id="chartResourceTypes" height="260"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6><i class="bi bi-graph-up"></i> Cost Breakdown</h6>
+                        <canvas id="chartCosts" height="260"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6><i class="bi bi-pie-chart-fill"></i> Data Distribution</h6>
+                        <canvas id="chartDistribution" height="260"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== RECOMMENDATIONS TAB ==================== -->
+        <div class="tab-section" id="tab-recommendations">
+            <div class="top-bar">
+                <h4><i class="bi bi-check2-circle"></i> Recommendations</h4>
+                <span class="text-muted">{{ summary.total_recommendations }} total</span>
+            </div>
+            <div class="filter-bar">
+                <input type="text" class="form-control" placeholder="Search recommendations..." id="searchRecommendations" style="max-width:280px;">
+                <select class="form-select" id="filterImpact" style="max-width:180px;">
+                    <option value="">All Impacts</option>
+                </select>
+                <div class="impact-filters" data-table="Recommendations">
+                    <label>Impact:</label>
+                    <span class="impact-chip all active" data-impact="">All</span>
+                    <span class="impact-chip high" data-impact="High">High</span>
+                    <span class="impact-chip medium" data-impact="Medium">Medium</span>
+                    <span class="impact-chip low" data-impact="Low">Low</span>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm ms-auto" id="exportRecommendations">
+                    <i class="bi bi-download"></i> Export
+                </button>
+            </div>
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table class="azqr-table" id="tableRecommendations">
+                        <thead><tr></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== IMPACTED RESOURCES TAB ==================== -->
+        <div class="tab-section" id="tab-impacted">
+            <div class="top-bar">
+                <h4><i class="bi bi-exclamation-triangle"></i> Impacted Resources</h4>
+                <span class="text-muted">{{ summary.total_impacted_resources }} resources</span>
+            </div>
+            <div class="filter-bar">
+                <input type="text" class="form-control" placeholder="Search resources..." id="searchImpacted" style="max-width:280px;">
+                <select class="form-select" id="filterResourceType" style="max-width:220px;">
+                    <option value="">All Resource Types</option>
+                </select>
+                <div class="impact-filters" data-table="ImpactedResources">
+                    <label>Impact:</label>
+                    <span class="impact-chip all active" data-impact="">All</span>
+                    <span class="impact-chip high" data-impact="High">High</span>
+                    <span class="impact-chip medium" data-impact="Medium">Medium</span>
+                    <span class="impact-chip low" data-impact="Low">Low</span>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm ms-auto" id="exportImpacted">
+                    <i class="bi bi-download"></i> Export
+                </button>
+            </div>
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table class="azqr-table" id="tableImpacted">
+                        <thead><tr></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== RESOURCE TYPES TAB ==================== -->
+        <div class="tab-section" id="tab-resourcetypes">
+            <div class="top-bar">
+                <h4><i class="bi bi-diagram-3"></i> Resource Types</h4>
+                <span class="text-muted">{{ summary.total_resource_types }} types</span>
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6><i class="bi bi-pie-chart"></i> Resource Types Distribution</h6>
+                        <canvas id="chartResourceTypesDetail" height="300"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6><i class="bi bi-bar-chart-line"></i> Resource Types Counts</h6>
+                        <canvas id="chartResourceTypesBar" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="filter-bar">
+                <input type="text" class="form-control" placeholder="Search types..." id="searchResourceTypes" style="max-width:320px;">
+            </div>
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table class="azqr-table" id="tableResourceTypes">
+                        <thead><tr></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== INVENTORY TAB ==================== -->
+        <div class="tab-section" id="tab-inventory">
+            <div class="top-bar">
+                <h4><i class="bi bi-collection"></i> Inventory</h4>
+                <span class="text-muted">{{ summary.total_inventory }} resources</span>
+            </div>
+            <div class="filter-bar">
+                <input type="text" class="form-control" placeholder="Search inventory..." id="searchInventory" style="max-width:280px;">
+                <select class="form-select" id="filterInventoryType" style="max-width:220px;">
+                    <option value="">All Types</option>
+                </select>
+                <button class="btn btn-outline-secondary btn-sm ms-auto" id="exportInventory">
+                    <i class="bi bi-download"></i> Export
+                </button>
+            </div>
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table class="azqr-table" id="tableInventory">
+                        <thead><tr></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== AZURE POLICY TAB ==================== -->
+        <div class="tab-section" id="tab-policy">
+            <div class="top-bar">
+                <h4><i class="bi bi-shield-exclamation"></i> Azure Policy</h4>
+                <span class="text-muted">{{ summary.total_policy_issues }} non-compliant</span>
+            </div>
+            <div class="filter-bar">
+                <input type="text" class="form-control" placeholder="Search policies..." id="searchPolicy" style="max-width:280px;">
+                <div class="impact-filters" data-table="Policy">
+                    <label>Impact:</label>
+                    <span class="impact-chip all active" data-impact="">All</span>
+                    <span class="impact-chip high" data-impact="High">High</span>
+                    <span class="impact-chip medium" data-impact="Medium">Medium</span>
+                    <span class="impact-chip low" data-impact="Low">Low</span>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm ms-auto" id="exportPolicy">
+                    <i class="bi bi-download"></i> Export
+                </button>
+            </div>
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table class="azqr-table" id="tablePolicy">
+                        <thead><tr></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== DEFENDER TAB ==================== -->
+        <div class="tab-section" id="tab-defender">
+            <div class="top-bar">
+                <h4><i class="bi bi-shield-lock"></i> Defender Recommendations</h4>
+                <span class="text-muted">{{ summary.total_defender_recommendations }} findings</span>
+            </div>
+            <div class="filter-bar">
+                <input type="text" class="form-control" placeholder="Search defender..." id="searchDefender" style="max-width:280px;">
+                <div class="impact-filters" data-table="Defender">
+                    <label>Severity:</label>
+                    <span class="impact-chip all active" data-impact="">All</span>
+                    <span class="impact-chip high" data-impact="High">High</span>
+                    <span class="impact-chip medium" data-impact="Medium">Medium</span>
+                    <span class="impact-chip low" data-impact="Low">Low</span>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm ms-auto" id="exportDefender">
+                    <i class="bi bi-download"></i> Export
+                </button>
+            </div>
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table class="azqr-table" id="tableDefender">
+                        <thead><tr></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== COSTS TAB ==================== -->
+        <div class="tab-section" id="tab-costs">
+            <div class="top-bar">
+                <h4><i class="bi bi-currency-dollar"></i> Costs</h4>
+                <span class="text-muted">{{ summary.total_cost_entries }} entries{% if summary.total_cost is defined %} &mdash; Total: ${{ "{:,.2f}".format(summary.total_cost|default(0)) }}{% endif %}</span>
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-lg-8">
+                    <div class="chart-card">
+                        <h6><i class="bi bi-bar-chart"></i> Cost by Service</h6>
+                        <canvas id="chartCostsByService" height="300"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="chart-card">
+                        <h6><i class="bi bi-pie-chart"></i> Cost Distribution</h6>
+                        <canvas id="chartCostsPie" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="filter-bar">
+                <input type="text" class="form-control" placeholder="Search costs..." id="searchCosts" style="max-width:280px;">
+                <button class="btn btn-outline-secondary btn-sm ms-auto" id="exportCosts">
+                    <i class="bi bi-download"></i> Export
+                </button>
+            </div>
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table class="azqr-table" id="tableCosts">
+                        <thead><tr></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== ADVISOR TAB ==================== -->
+        <div class="tab-section" id="tab-advisor">
+            <div class="top-bar">
+                <h4><i class="bi bi-lightbulb"></i> Advisor Recommendations</h4>
+                <span class="text-muted">{{ summary.total_advisor }} items</span>
+            </div>
+            <div class="filter-bar">
+                <input type="text" class="form-control" placeholder="Search advisor..." id="searchAdvisor" style="max-width:280px;">
+                <div class="impact-filters" data-table="Advisor">
+                    <label>Impact:</label>
+                    <span class="impact-chip all active" data-impact="">All</span>
+                    <span class="impact-chip high" data-impact="High">High</span>
+                    <span class="impact-chip medium" data-impact="Medium">Medium</span>
+                    <span class="impact-chip low" data-impact="Low">Low</span>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm ms-auto" id="exportAdvisor">
+                    <i class="bi bi-download"></i> Export
+                </button>
+            </div>
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table class="azqr-table" id="tableAdvisor">
+                        <thead><tr></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== AI ASSISTANT TAB ==================== -->
+        <div class="tab-section" id="tab-ai-assistant">
+            <div class="top-bar">
+                <h4><i class="bi bi-robot"></i> AI Assistant</h4>
+                <span class="text-muted">Powered by Azure OpenAI &bull; GPT-4o-mini</span>
+            </div>
+            <div class="ai-tab-layout">
+                <div class="ai-chat-container" id="chatPanel">
+                    <div class="ai-chat-messages" id="chatMessages">
+                        <div class="ai-welcome">
+                            <div class="ai-welcome-header">
+                                <div class="ai-welcome-icon"><i class="bi bi-robot"></i></div>
+                                <h3>Azure Landing Assessment AI</h3>
+                                <p>Ask me anything about your compliance scan results. I can analyze recommendations, prioritize fixes, suggest remediation steps, and optimize your Azure posture.</p>
+                            </div>
+                            <div class="ai-suggestions-grid">
+                                <button type="button" class="ai-suggestion-card" data-msg="Give me an executive summary of this AZQR report">
+                                    <div class="ai-suggestion-icon">📊</div>
+                                    <div class="ai-suggestion-text">
+                                        <strong>Executive Summary</strong>
+                                        <span>Overview of findings, risk posture, and key metrics</span>
+                                    </div>
+                                </button>
+                                <button type="button" class="ai-suggestion-card" data-msg="What are the top 5 highest priority issues I should fix first?">
+                                    <div class="ai-suggestion-icon">🔴</div>
+                                    <div class="ai-suggestion-text">
+                                        <strong>Top Priority Issues</strong>
+                                        <span>Critical items that need immediate attention</span>
+                                    </div>
+                                </button>
+                                <button type="button" class="ai-suggestion-card" data-msg="Provide remediation steps for the High impact recommendations with Azure CLI commands">
+                                    <div class="ai-suggestion-icon">🔧</div>
+                                    <div class="ai-suggestion-text">
+                                        <strong>Remediation Steps</strong>
+                                        <span>Step-by-step fix instructions with CLI commands</span>
+                                    </div>
+                                </button>
+                                <button type="button" class="ai-suggestion-card" data-msg="Analyze my cost data and suggest optimizations to reduce spend">
+                                    <div class="ai-suggestion-icon">💰</div>
+                                    <div class="ai-suggestion-text">
+                                        <strong>Cost Optimization</strong>
+                                        <span>Identify savings opportunities and waste</span>
+                                    </div>
+                                </button>
+                                <button type="button" class="ai-suggestion-card" data-msg="What security vulnerabilities were found by Defender? Rank them by severity.">
+                                    <div class="ai-suggestion-icon">🛡️</div>
+                                    <div class="ai-suggestion-text">
+                                        <strong>Security Analysis</strong>
+                                        <span>Defender findings ranked by severity</span>
+                                    </div>
+                                </button>
+                                <button type="button" class="ai-suggestion-card" data-msg="How compliant is my environment with Azure Well-Architected Framework? Give me a score and breakdown.">
+                                    <div class="ai-suggestion-icon">✅</div>
+                                    <div class="ai-suggestion-text">
+                                        <strong>Compliance Score</strong>
+                                        <span>Well-Architected Framework alignment</span>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ai-chat-input-area">
+                        <div class="ai-chat-input-wrapper">
+                            <textarea class="ai-chat-input" id="chatInput" placeholder="Ask about your Azure compliance, recommendations, costs, security..." rows="1"></textarea>
+                            <button type="button" class="ai-chat-send" id="chatSend" title="Send message">
+                                <i class="bi bi-send-fill"></i>
+                            </button>
+                        </div>
+                        <small class="ai-chat-hint">Press Enter to send &bull; Shift+Enter for new line &bull; AI analyzes your uploaded report data</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /main-content -->
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        // Inject data from Flask
+        const AZQR_DATA = {{ data_json | safe }};
+        const AZQR_SUMMARY = {{ summary_json | safe }};
+    </script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
